@@ -86,11 +86,12 @@ export function formatter_context(
   const plain = (n: number, c: string): string =>
     (currency_formatters[c] ?? default_formatter)(n);
   const scaled = scaled_formatter(locale);
+  const fixed = locale_formatter(locale, 2);
 
   const scaled_or_plain = (n: number, c: string, pad: boolean): string =>
     unit == null
       ? plain(n, c)
-      : scaled_amount(n, unit, (x) => plain(x, c), scaled, pad);
+      : scaled_amount(n, unit, (x) => plain(x, c), scaled, fixed, pad);
 
   const with_incognito = (f: (n: number, c: string) => string) =>
     incognito ? (n: number, c: string) => replace_numbers(f(n, c)) : f;

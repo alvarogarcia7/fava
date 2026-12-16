@@ -48,6 +48,7 @@ export function view_for_path(pathname: string): string | null {
  * @param unit - the unit, one of the keys of `REPORTING_SCALE_UNITS`.
  * @param plain - formats an amount that is not scaled.
  * @param scaled - formats the scaled number (at most two decimals).
+ * @param fixed - formats a number with exactly two decimals, for alignment.
  * @param pad - whether to pad amounts that are not scaled to line up with scaled ones.
  */
 export function scaled_amount(
@@ -55,6 +56,7 @@ export function scaled_amount(
   unit: string,
   plain: (num: number) => string,
   scaled: (num: number) => string,
+  fixed: (num: number) => string,
   pad: boolean,
 ): string {
   const divisor = REPORTING_SCALE_UNITS[unit];
@@ -64,5 +66,9 @@ export function scaled_amount(
   }
   const scaled_value = Math.round((Math.abs(value) / divisor) * 100) / 100;
   const signed = value < 0 ? -scaled_value : scaled_value;
-  return `${scaled(signed)}${NBSP}${unit}`;
+  const number = scaled(signed);
+  // Trailing zeros are dropped ("1.5 k"), which would shorten the number and
+  // move the unit; pad it to the width of two decimals when aligning cells.
+  const gap = pad ? Math.max(0, fixed(signed).length - number.length) : 0;
+  return `${number}${NBSP.repeat(gap)}${NBSP}${unit}`;
 }

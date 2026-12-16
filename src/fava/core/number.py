@@ -77,6 +77,7 @@ class DecimalFormatModule(FavaModule):
         self._formatters: dict[str, Formatter] = {}
         self._default_pattern = get_locale_format(None, 2)
         self._scaled_pattern = get_locale_format(None, 2, min_precision=0)
+        self._fixed_pattern = get_locale_format(None, 2)
         self.precisions: dict[str, int] = {}
 
     def load_file(self) -> None:  # noqa: D102
@@ -104,6 +105,7 @@ class DecimalFormatModule(FavaModule):
         self._locale = locale
         self._default_pattern = get_locale_format(locale, 2)
         self._scaled_pattern = get_locale_format(locale, 2, min_precision=0)
+        self._fixed_pattern = get_locale_format(locale, 2)
         self._formatters = {
             currency: get_locale_format(locale, prec)
             for currency, prec in precisions.items()
@@ -165,4 +167,8 @@ class DecimalFormatModule(FavaModule):
             return self(value, currency) + UNIT_PADDING
         scaled = (abs(value) / divisor).quantize(CENT, rounding=ROUND_HALF_UP)
         signed = -scaled if value < 0 else scaled
-        return f"{self._scaled_pattern(signed)}{NBSP}{unit}"
+        number = self._scaled_pattern(signed)
+        # Trailing zeros are dropped ("1.5 k"), which would shorten the number
+        # and move the unit; pad it to the width of two decimals.
+        gap = len(self._fixed_pattern(signed)) - len(number)
+        return f"{number}{NBSP * gap}{NBSP}{unit}"

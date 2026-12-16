@@ -45,6 +45,7 @@ export const short = derived(
               $unit,
               locale_formatter($locale, 0),
               scaled_formatter($locale),
+              locale_formatter($locale, 2),
               false,
             );
     return $incognito ? (n: NumberValue) => replace_numbers(fmt(n)) : fmt;

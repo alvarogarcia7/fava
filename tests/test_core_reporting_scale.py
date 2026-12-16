@@ -54,17 +54,17 @@ def test_format_amount_scaling(example_ledger: FavaLedger) -> None:
     assert k("999.99") == "999.99" + UNIT_PADDING
     assert k("12.3") == "12.30" + UNIT_PADDING
     # Amounts at or above the unit are scaled, trailing zeros dropped.
-    assert k("1000") == "1" + NBSP + "k"
-    assert k("1000.00") == "1" + NBSP + "k"
+    assert k("1000") == "1" + NBSP * 4 + "k"
+    assert k("1000.00") == "1" + NBSP * 4 + "k"
     assert k("1020") == "1.02" + NBSP + "k"
     assert k("1234.56") == "1.23" + NBSP + "k"
-    assert k("1500") == "1.5" + NBSP + "k"
+    assert k("1500") == "1.5" + NBSP * 2 + "k"
     assert k("1234567.89") == "1234.57" + NBSP + "k"
     # Rounding happens before the threshold check.
-    assert k("999.996") == "1" + NBSP + "k"
+    assert k("999.996") == "1" + NBSP * 4 + "k"
     assert k("999.994") == "999.99" + UNIT_PADDING
     # Negative amounts keep their sign.
-    assert k("-250000") == "-250" + NBSP + "k"
+    assert k("-250000") == "-250" + NBSP * 4 + "k"
     assert k("-42.10") == "-42.10" + UNIT_PADDING
     assert k("0") == "0.00" + UNIT_PADDING
 
@@ -72,10 +72,12 @@ def test_format_amount_scaling(example_ledger: FavaLedger) -> None:
 def test_format_amount_units(example_ledger: FavaLedger) -> None:
     fmt = example_ledger.format_decimal
     assert (
-        fmt.format_amount(Decimal(2500000), "USD", "M") == "2.5" + NBSP + "M"
+        fmt.format_amount(Decimal(2500000), "USD", "M")
+        == "2.5" + NBSP * 2 + "M"
     )
     assert (
-        fmt.format_amount(Decimal(3000000000), "USD", "B") == "3" + NBSP + "B"
+        fmt.format_amount(Decimal(3000000000), "USD", "B")
+        == "3" + NBSP * 4 + "B"
     )
     # Below the unit, amounts are not scaled.
     assert (
@@ -96,7 +98,7 @@ def test_format_amount_locale(test_data_dir: Path) -> None:
     ledger.fava_options.locale = "de_DE"
     fmt.load_file()
     assert fmt.format_amount(Decimal(1020), "USD", "k") == "1,02" + NBSP + "k"
-    assert fmt.format_amount(Decimal(1000), "USD", "k") == "1" + NBSP + "k"
+    assert fmt.format_amount(Decimal(1000), "USD", "k") == "1" + NBSP * 4 + "k"
     assert (
         fmt.format_amount(Decimal("12.3"), "USD", "k")
         == "12,30" + UNIT_PADDING
@@ -208,3 +210,19 @@ def test_set_fava_option(tmp_path: Path, test_data_dir: Path) -> None:
     text = ledger_path.read_text(encoding="utf-8")
     assert text.count("reporting-scale-enabled") == 1
     assert 'custom "fava-option" "reporting-scale-enabled" "true"' in text
+
+
+def test_format_amount_trimmed_decimals_keep_alignment(
+    test_data_dir: Path,
+) -> None:
+    """Trimmed decimals must not shorten the number and shift the unit."""
+    ledger = FavaLedger(str(test_data_dir / "long-example.beancount"))
+    fmt = ledger.format_decimal
+    ledger.fava_options.locale = "de_DE"
+    fmt.load_file()
+    # The plain "-1.889,70" and the scaled "-1.889,7" take the same width
+    # once the scaled number is padded.
+    scaled = fmt.format_amount(Decimal(-1889700), "EUR", "k")
+    assert scaled == "-1.889,7" + NBSP * 2 + "k"
+    plain = fmt.format_amount(Decimal("-12.5"), "EUR", "k")
+    assert len(plain) - len(UNIT_PADDING) == len("-12,50")
