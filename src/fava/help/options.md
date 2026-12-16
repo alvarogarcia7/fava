@@ -251,3 +251,34 @@ Default: Not set
 When set, the currency conversion select dropdown in all charts will show the
 list of currencies specified in this option. By default, Fava lists all
 operating currencies and those currencies that match ISO 4217 currency codes.
+
+## reporting-scale
+
+Default: Not set
+
+Shows large currency amounts in thousands (`k`), millions (`M`) or billions
+(`B`) in a view. Each entry sets the unit of one view: the view name, a space,
+and the unit. The views are `balance_sheet`, `income_statement`,
+`trial_balance`, `journal`, `query`, `account`, `commodities`, `holdings`,
+`statistics`, and `extension/<name>` for an extension report.
+
+```beancount
+2016-06-14 custom "fava-option" "reporting-scale" "balance_sheet k"
+2016-06-14 custom "fava-option" "reporting-scale" "income_statement M"
+```
+
+An amount is shown in the unit when its magnitude, rounded to cents, is at least
+the unit. For example, `1000` is shown as `1 k`, `1020` as `1.02 k`, and
+`999.99` as `999.99`. Amounts that are not shown in the unit line up with the
+ones that are. The full amount is shown in tooltips.
+
+## reporting-scale-enabled
+
+Default: `true`
+
+Turns the reporting scale on or off. The switch on the Options page writes this
+option to the Beancount file.
+
+```beancount
+2016-06-14 custom "fava-option" "reporting-scale-enabled" "false"
+```

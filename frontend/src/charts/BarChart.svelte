@@ -10,7 +10,7 @@
     bar_chart_mode,
     chart_toggled_currencies_set,
   } from "../stores/chart.ts";
-  import { ctx, short } from "../stores/format.ts";
+  import { ctx, reporting_scale_unit, short } from "../stores/format.ts";
   import Axis from "./Axis.svelte";
   import Brush from "./Brush.svelte";
   import type { BarChart } from "./bar.ts";
@@ -36,9 +36,15 @@
 
   // Constant dimensions
   const max_column_width = 100;
-  const margin = { top: 10, right: 10, bottom: 30, left: 40 };
+  // Scaled axis labels, like "-988.78 k", are wider than the default labels.
+  let margin = $derived({
+    top: 10,
+    right: 10,
+    bottom: 30,
+    left: $reporting_scale_unit == null ? 40 : 64,
+  });
   const height = 250;
-  const inner_height = height - margin.top - margin.bottom;
+  let inner_height = $derived(height - margin.top - margin.bottom);
 
   // Chart data
   let { currencies, bar_groups, stacks } = $derived(

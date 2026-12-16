@@ -458,6 +458,16 @@ def put_source_slice(entry_hash: str, source: str, sha256sum: str) -> str:
 
 
 @api_endpoint
+def put_reporting_scale_enabled(enabled: bool) -> str:  # noqa: FBT001
+    """Set the `reporting-scale-enabled` fava-option in the Beancount file."""
+    g.ledger.file.set_fava_option(
+        "reporting-scale-enabled",
+        "true" if enabled else "false",
+    )
+    return f"Reporting scale {'enabled' if enabled else 'disabled'}."
+
+
+@api_endpoint
 def delete_source_slice(entry_hash: str, sha256sum: str) -> str:
     """Delete an entry source slice."""
     g.ledger.file.delete_entry_slice(entry_hash, sha256sum)

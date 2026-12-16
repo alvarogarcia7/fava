@@ -138,7 +138,7 @@ export class BarChart {
     d.values.forEach(({ currency }) => {
       if (!$chart_toggled_currencies_set.has(currency)) {
         const value = d.account_balances[account]?.[currency] ?? 0;
-        content.push($ctx.amount(value, currency));
+        content.push($ctx.full(value, currency));
         content.push(domHelpers.br());
       }
     });
@@ -152,8 +152,8 @@ export class BarChart {
     d.values.forEach(({ value, currency, budget }) => {
       content.push(
         budget
-          ? `${$ctx.amount(value, currency)} / ${$ctx.amount(budget, currency)}`
-          : $ctx.amount(value, currency),
+          ? `${$ctx.full(value, currency)} / ${$ctx.full(budget, currency)}`
+          : $ctx.full(value, currency),
       );
       content.push(domHelpers.br());
     });

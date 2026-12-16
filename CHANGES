@@ -4,6 +4,11 @@ Changelog
 Unreleased
 ----------
 
+Amounts can be shown in thousands (k), millions (M) or billions (B) per view
+with the new `reporting-scale` option. The `reporting-scale-enabled` option, or
+the switch on the Options page, turns the feature off. The switch writes the
+option to the Beancount file.
+
 A Danish and a Hungarian translation were added. Aligning amounts in the editor
 now uses the parse tree, which handles arithmetic expressions correctly.
 Metadata values keep their type (string, number, amount, date, boolean) when

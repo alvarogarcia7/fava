@@ -46,6 +46,16 @@ export const show_closed_accounts = derived(
   fava_options,
   ($fava_options) => $fava_options.show_closed_accounts,
 );
+/** The reporting scale unit of each view, e.g. `{ balance_sheet: "k" }`. */
+export const reporting_scale = derived(
+  fava_options,
+  ($fava_options) => $fava_options.reporting_scale,
+);
+/** Whether the reporting scale is enabled. */
+export const reporting_scale_enabled = derived(
+  fava_options,
+  ($fava_options) => $fava_options.reporting_scale_enabled,
+);
 export const show_metadata_indicators = derived(
   fava_options,
   ($fava_options) => $fava_options.show_metadata_indicators,

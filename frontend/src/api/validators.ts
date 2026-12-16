@@ -58,6 +58,8 @@ const fava_options = object({
   indent: number,
   invert_gains_losses_colors: boolean,
   invert_income_liabilities_equity: boolean,
+  reporting_scale: record(string),
+  reporting_scale_enabled: boolean,
   show_closed_accounts: boolean,
   show_accounts_with_zero_balance: boolean,
   show_accounts_with_zero_transactions: boolean,

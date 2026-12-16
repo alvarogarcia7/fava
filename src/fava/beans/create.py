@@ -11,13 +11,16 @@ from beancount.core.amount import A as BEANCOUNT_A
 from beancount.core.amount import Amount as BeancountAmount
 from beancount.core.position import Cost as BeancountCost
 from beancount.core.position import Position as BeancountPosition
+from beancount.parser.grammar import ValueType
 
 if TYPE_CHECKING:  # pragma: no cover
     import datetime as dt
+    from collections.abc import Sequence
     from decimal import Decimal
 
     from fava.beans.abc import Balance
     from fava.beans.abc import Close
+    from fava.beans.abc import Custom
     from fava.beans.abc import Document
     from fava.beans.abc import Meta
     from fava.beans.abc import Note
@@ -155,6 +158,24 @@ def close(
             dict(meta),
             date,
             account,
+        ),
+    )
+
+
+def custom(
+    meta: Meta,
+    date: dt.date,
+    custom_type: str,
+    values: Sequence[str],
+) -> Custom:
+    """Create a Beancount Custom with string values."""
+    return cast(
+        "Custom",
+        data.Custom(
+            dict(meta),
+            date,
+            custom_type,
+            [ValueType(value, str) for value in values],
         ),
     )
 

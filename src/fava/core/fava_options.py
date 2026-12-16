@@ -19,6 +19,8 @@ from babel.core import Locale
 from babel.core import UnknownLocaleError
 
 from fava.beans.funcs import get_position
+from fava.core.reporting_scale import is_known_view
+from fava.core.reporting_scale import UNITS
 from fava.helpers import BeancountError
 from fava.util import get_translations
 from fava.util.date import END_OF_YEAR
@@ -89,6 +91,14 @@ class InvalidFiscalYearEndOptionError(ValueError):  # noqa: D101
         super().__init__(f"Invalid 'fiscal_year_end' option: '{value}'.")
 
 
+class InvalidReportingScaleOptionError(ValueError):  # noqa: D101
+    def __init__(self, value: str) -> None:
+        super().__init__(
+            f"Invalid 'reporting_scale' option: '{value}'. Use a view and a "
+            "unit (k, M or B), e.g. 'balance_sheet k'.",
+        )
+
+
 @dataclass
 class FavaOptions:
     """Options for Fava that can be set in the Beancount file."""
@@ -112,6 +122,8 @@ class FavaOptions:
     show_accounts_with_zero_balance: bool = True
     show_accounts_with_zero_transactions: bool = True
     show_closed_accounts: bool = False
+    reporting_scale: dict[str, str] = field(default_factory=dict)
+    reporting_scale_enabled: bool = True
     show_metadata_indicators: bool = True
     sidebar_show_queries: int = 5
     upcoming_events: int = 7
@@ -141,6 +153,16 @@ class FavaOptions:
         if fye is None:
             raise InvalidFiscalYearEndOptionError(value)
         self.fiscal_year_end = fye
+
+    def set_reporting_scale(self, value: str) -> None:
+        """Set the reporting scale of a view, e.g. 'balance_sheet k'."""
+        parts = value.split()
+        if len(parts) != 2:
+            raise InvalidReportingScaleOptionError(value)
+        view, unit = parts
+        if not is_known_view(view) or unit not in UNITS:
+            raise InvalidReportingScaleOptionError(value)
+        self.reporting_scale[view] = unit
 
     def set_import_dirs(self, value: str) -> None:
         """Add an import directory."""
@@ -218,6 +240,8 @@ def parse_option_custom_entry(  # noqa: PLR0912
         options.set_language(value)
     elif key == "locale":
         options.set_locale(value)
+    elif key == "reporting_scale":
+        options.set_reporting_scale(value)
     elif key in STR_OPTS:
         setattr(options, key, value)
     elif key in BOOL_OPTS:

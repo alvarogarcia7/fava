@@ -613,6 +613,26 @@ def test_api_put_source_bad_request(test_client: FlaskClient) -> None:
     )
 
 
+def test_api_reporting_scale_enabled(app_in_tmp_dir: Flask) -> None:
+    test_client = app_in_tmp_dir.test_client()
+    ledger = app_in_tmp_dir.config["LEDGERS"]["edit-example"]
+    path = Path(ledger.beancount_file_path)
+    url = "/edit-example/api/reporting_scale_enabled"
+
+    # The option is inserted when the file has no such entry.
+    response = test_client.put(url, json={"enabled": False})
+    assert_api_success(response, "Reporting scale disabled.")
+    text = path.read_text("utf-8")
+    assert 'custom "fava-option" "reporting-scale-enabled" "false"' in text
+
+    # The existing entry is updated, not duplicated.
+    response = test_client.put(url, json={"enabled": True})
+    assert_api_success(response, "Reporting scale enabled.")
+    text = path.read_text("utf-8")
+    assert text.count("reporting-scale-enabled") == 1
+    assert 'custom "fava-option" "reporting-scale-enabled" "true"' in text
+
+
 def test_api_source(app_in_tmp_dir: Flask) -> None:
     test_client = app_in_tmp_dir.test_client()
     ledger = app_in_tmp_dir.config["LEDGERS"]["edit-example"]

@@ -82,6 +82,7 @@ type PutEndpoint =
   | "add_entries"
   | "attach_document"
   | "move"
+  | "reporting_scale_enabled"
   | "source"
   | "source_slice"
   | "upload_import_file";
@@ -384,6 +385,28 @@ export const put_source_slice: Put<{
   sha256sum: string;
 }> = define_put_json("source_slice");
 export const put_upload_import_file = define_put_form("upload_import_file");
+const put_reporting_scale_enabled: Put<{ enabled: boolean }> = define_put_json(
+  "reporting_scale_enabled",
+);
+
+/**
+ * Turn the reporting scale on or off, by setting the `reporting-scale-enabled`
+ * option in the Beancount file.
+ * @param enabled - whether the reporting scale is enabled.
+ * @returns whether the option was written successfully.
+ */
+export async function set_reporting_scale_enabled(
+  enabled: boolean,
+): Promise<boolean> {
+  try {
+    const msg = await put_reporting_scale_enabled({ enabled });
+    notify(msg);
+    return true;
+  } catch (error) {
+    notify_err(error);
+    return false;
+  }
+}
 
 /**
  * Move a file, either in an import directory or a document.

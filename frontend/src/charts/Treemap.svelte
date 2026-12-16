@@ -46,7 +46,7 @@
     <g
       transform={`translate(${d.x0.toString()},${d.y0.toString()})`}
       {@attach tooltip.following(() => [
-        balance_with_percentage($ctx, d, currency),
+        balance_with_percentage($ctx, d, currency, true),
         domHelpers.em(account),
       ])}
     >

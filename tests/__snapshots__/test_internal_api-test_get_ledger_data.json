@@ -791,6 +791,8 @@
     "invert_income_liabilities_equity": false,
     "language": null,
     "locale": null,
+    "reporting_scale": {},
+    "reporting_scale_enabled": true,
     "show_accounts_with_zero_balance": false,
     "show_accounts_with_zero_transactions": true,
     "show_closed_accounts": false,

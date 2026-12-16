@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import datetime as dt
 import os
 import re
 import threading
@@ -14,6 +15,7 @@ from typing import TYPE_CHECKING
 from markupsafe import Markup
 from msgspec import Struct
 
+from fava.beans import create
 from fava.beans.abc import Balance
 from fava.beans.abc import Close
 from fava.beans.abc import Document
@@ -34,7 +36,6 @@ from fava.helpers import FavaAPIError
 from fava.util import next_key
 
 if TYPE_CHECKING:  # pragma: no cover
-    import datetime as dt
     from collections.abc import Iterable
     from collections.abc import Sequence
 
@@ -236,6 +237,58 @@ class FileModule(FavaModule):
             self.ledger.watcher.notify(Path(get_position(entry)[0]))
             self.ledger.extensions.after_delete_entry(entry)
 
+    def set_fava_option(self, name: str, value: str) -> None:
+        """Set a `fava-option` custom entry in the Beancount file.
+
+        The last entry for the option (the one that takes effect) is updated
+        in place; if there is none, a new entry is inserted.
+
+        Args:
+            name: The option name, with dashes, e.g. `reporting-scale-enabled`.
+            value: The new value of the option.
+
+        Raises:
+            ExternallyChangedError: If the file was changed externally.
+        """
+        with self._lock:
+            entries = [
+                entry
+                for entry in self.ledger.all_entries_by_type.Custom
+                if entry.type == "fava-option"
+                and entry.values
+                and str(entry.values[0].value).replace("_", "-") == name
+            ]
+            if entries:
+                entry = entries[-1]
+                current = get_entry_slice(entry)
+                # Only the header line changes; keep any metadata lines.
+                _, *rest = current.slice.split("\n")
+                header = (
+                    f"{entry.date.isoformat()} "
+                    f'custom "fava-option" "{name}" "{value}"'
+                )
+                save_entry_slice(
+                    entry,
+                    "\n".join([header, *rest]),
+                    current.sha256sum,
+                )
+                self.ledger.watcher.notify(Path(get_position(entry)[0]))
+            else:
+                path = Path(
+                    self.ledger.fava_options.default_file
+                    or self.ledger.beancount_file_path,
+                )
+                option = create.custom(
+                    {"filename": str(path), "lineno": 0},
+                    dt.date.today(),  # noqa: DTZ011
+                    "fava-option",
+                    [name, value],
+                )
+                self._insert_entries([option])
+
+            # Reload now, so that the next change sees the updated entries.
+            self.ledger.load_file()
+
     def insert_entries(self, entries: Sequence[Directive]) -> None:
         """Insert entries.
 
@@ -243,22 +296,26 @@ class FileModule(FavaModule):
             entries: A list of entries.
         """
         with self._lock:
-            self.ledger.changed()
-            fava_options = self.ledger.fava_options
-            for entry in sorted(entries, key=_incomplete_sortkey):
-                path, updated_insert_options = insert_entry(
-                    entry,
-                    (
-                        self.ledger.fava_options.default_file
-                        or self.ledger.beancount_file_path
-                    ),
-                    insert_options=fava_options.insert_entry,
-                    currency_column=fava_options.currency_column,
-                    indent=fava_options.indent,
-                )
-                self.ledger.watcher.notify(path)
-                self.ledger.fava_options.insert_entry = updated_insert_options
-                self.ledger.extensions.after_insert_entry(entry)
+            self._insert_entries(entries)
+
+    def _insert_entries(self, entries: Sequence[Directive]) -> None:
+        """Insert entries, the caller must hold the lock."""
+        self.ledger.changed()
+        fava_options = self.ledger.fava_options
+        for entry in sorted(entries, key=_incomplete_sortkey):
+            path, updated_insert_options = insert_entry(
+                entry,
+                (
+                    self.ledger.fava_options.default_file
+                    or self.ledger.beancount_file_path
+                ),
+                insert_options=fava_options.insert_entry,
+                currency_column=fava_options.currency_column,
+                indent=fava_options.indent,
+            )
+            self.ledger.watcher.notify(path)
+            self.ledger.fava_options.insert_entry = updated_insert_options
+            self.ledger.extensions.after_insert_entry(entry)
 
     def render_entries(self, entries: Sequence[Directive]) -> Iterable[Markup]:
         """Return entries in Beancount format.

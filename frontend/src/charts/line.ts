@@ -117,7 +117,7 @@ export class ParsedLineChart implements ParsedFavaChart {
     }));
 
     return new LineChart(this.label, data, (c, d) => [
-      c.amount(d.value, d.name),
+      c.full(d.value, d.name),
       domHelpers.em(day(d.date)),
     ]);
   }

@@ -6,6 +6,7 @@ import { format } from "d3-format";
 import { timeFormat, utcFormat } from "d3-time-format";
 
 import type { FiscalYearEnd, Interval } from "./lib/interval.ts";
+import { scaled_amount } from "./reporting_scale.ts";
 
 /**
  * A number formatting function for a locale.
@@ -38,21 +39,42 @@ export const replace_numbers = (num: string): string =>
   num.replace(/[0-9]/g, "X");
 
 export interface FormatterContext {
-  /** Render an amount to a string like "2.00 USD". */
+  /** Render an amount to a string like "2.00 USD", in the reporting scale if any. */
   amount: (num: number, currency: string) => string;
-  /** Render an number for a currency like "2.00". */
+  /** Render an number for a currency like "2.00", in the reporting scale if any. */
   num: (num: number, currency: string) => string;
+  /** Render an amount with full precision, never in the reporting scale (e.g. for tooltips). */
+  full: (num: number, currency: string) => string;
   /** Render a percentage, e.g. a 0.8345 as "83.45%". */
   percentage: (num: number) => string;
   /** Render a number as it was in the input file, obscured in incognito mode. */
   raw: (num: string) => string;
 }
 
-/** Build the formatter context for the given configuration */
+/** Number formatting for scaled amounts: at most two decimals, trailing zeros dropped. */
+export function scaled_formatter(
+  locale: string | null,
+): (num: number) => string {
+  if (locale == null) {
+    return format(".2~f");
+  }
+  const fmt = new Intl.NumberFormat(locale.replace("_", "-"), {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
+  });
+  return fmt.format.bind(fmt);
+}
+
+/**
+ * Build the formatter context for the given configuration.
+ *
+ * @param unit - the reporting scale unit (`k`, `M` or `B`) of the current view, if any.
+ */
 export function formatter_context(
   incognito: boolean,
   locale: string | null,
   precisions: Record<string, number>,
+  unit: string | null = null,
 ): FormatterContext {
   const default_formatter = locale_formatter(locale);
   const currency_formatters = Object.fromEntries(
@@ -61,16 +83,26 @@ export function formatter_context(
       locale_formatter(locale, prec),
     ]),
   );
-  const num_raw = (n: number, c: string) =>
+  const plain = (n: number, c: string): string =>
     (currency_formatters[c] ?? default_formatter)(n);
+  const scaled = scaled_formatter(locale);
 
-  const num = incognito
-    ? (n: number, c: string) => replace_numbers(num_raw(n, c))
-    : num_raw;
-  const amount = (n: number, c: string) => `${num(n, c)} ${c}`;
+  const scaled_or_plain = (n: number, c: string, pad: boolean): string =>
+    unit == null
+      ? plain(n, c)
+      : scaled_amount(n, unit, (x) => plain(x, c), scaled, pad);
+
+  const with_incognito = (f: (n: number, c: string) => string) =>
+    incognito ? (n: number, c: string) => replace_numbers(f(n, c)) : f;
+
+  const num = with_incognito((n, c) => scaled_or_plain(n, c, true));
+  const amount = (n: number, c: string): string =>
+    `${with_incognito((x, cur) => scaled_or_plain(x, cur, true))(n, c)} ${c}`;
+  const full = (n: number, c: string): string =>
+    `${with_incognito(plain)(n, c)} ${c}`;
   const raw = incognito ? replace_numbers : (n: string) => n;
 
-  return { amount, num, percentage, raw };
+  return { amount, num, full, percentage, raw };
 }
 
 /** Format the date as a ISO-8601 date string. */

@@ -9,7 +9,10 @@ from decimal import Decimal
 from re import sub
 from typing import TYPE_CHECKING
 
+from flask import request
+
 from fava.context import g
+from fava.core.reporting_scale import view_for_path
 
 if TYPE_CHECKING:  # pragma: no cover
     from typing import TypeVar
@@ -31,5 +34,10 @@ def passthrough_numbers(value: T) -> T:
 
 
 def format_currency(value: Decimal, currency: str | None = None) -> str:
-    """Format a value using the derived precision for a specified currency."""
-    return g.ledger.format_decimal(value or ZERO, currency)
+    """Format a value using the derived precision for a specified currency.
+
+    The reporting scale of the view of the current request is applied.
+    """
+    format_decimal = g.ledger.format_decimal
+    unit = format_decimal.unit_for_view(view_for_path(request.path))
+    return format_decimal.format_amount(value or ZERO, currency, unit)

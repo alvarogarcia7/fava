@@ -68,17 +68,25 @@ export type AccountHierarchyInputDatum = TreeNode<{
 /** A d3-hierarchy node for an account. */
 export type AccountHierarchyNode = HierarchyNode<AccountHierarchyDatum>;
 
-/** Render the account balance with a percentage of the total. */
+/**
+ * Render the account balance with a percentage of the total.
+ *
+ * @param full - render the full amount, not in the reporting scale (for tooltips).
+ */
 export function balance_with_percentage(
   $ctx: FormatterContext,
   d: AccountHierarchyNode,
   currency: string,
+  full = false,
 ): string {
   const value = d.value ?? 0;
   const root_value = d.ancestors().at(-1)?.value ?? 0;
-  return root_value
-    ? `${$ctx.amount(value, currency)} (${$ctx.percentage(value / root_value)})`
+  const amount = full
+    ? $ctx.full(value, currency)
     : $ctx.amount(value, currency);
+  return root_value
+    ? `${amount} (${$ctx.percentage(value / root_value)})`
+    : amount;
 }
 
 /**

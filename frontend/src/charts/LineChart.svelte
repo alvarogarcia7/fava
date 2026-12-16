@@ -10,7 +10,7 @@
     chart_toggled_currencies_set,
     line_chart_mode,
   } from "../stores/chart.ts";
-  import { ctx, short } from "../stores/format.ts";
+  import { ctx, reporting_scale_unit, short } from "../stores/format.ts";
   import Axis from "./Axis.svelte";
   import Brush from "./Brush.svelte";
   import { currencies_scale, include_zero, pad_extent } from "./helpers.ts";
@@ -28,9 +28,15 @@
   const today = new Date();
 
   // Constant dimensions
-  const margin = { top: 10, right: 10, bottom: 30, left: 40 };
+  // Scaled axis labels, like "-988.78 k", are wider than the default labels.
+  let margin = $derived({
+    top: 10,
+    right: 10,
+    bottom: 30,
+    left: $reporting_scale_unit == null ? 40 : 64,
+  });
   const height = 250;
-  const inner_height = height - margin.top - margin.bottom;
+  let inner_height = $derived(height - margin.top - margin.bottom);
 
   // Derived dimensions
   let inner_width = $derived(width - margin.left - margin.right);

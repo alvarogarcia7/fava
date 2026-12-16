@@ -42,7 +42,7 @@
     {const account = $derived(d.data.account)}
     <g
       {@attach tooltip.following(() => [
-        balance_with_percentage($ctx, d, currency),
+        balance_with_percentage($ctx, d, currency, true),
         domHelpers.em(account),
       ])}
       class:current={current != null ? current.startsWith(account) : false}
